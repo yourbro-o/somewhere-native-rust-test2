@@ -1,0 +1,11 @@
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+app/somewhere-release.p12
+*.jks
+*.keystore
+rust-core/target/
+app/src/main/jniLibs/

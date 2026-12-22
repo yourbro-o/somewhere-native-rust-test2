@@ -1,0 +1,112 @@
+name: Build Somewhere Native from ZIP
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: Choose debug for a separate test install, or release to update Somewhere v8
+        required: true
+        type: choice
+        options:
+          - debug
+          - release
+        default: debug
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Unpack native source project
+        run: |
+          test -s somewhere-native-kotlin-rust-alpha3-source.zip || { echo 'Upload somewhere-native-kotlin-rust-alpha3-source.zip to the repository root first.'; exit 1; }
+          mkdir native-project
+          unzip -q somewhere-native-kotlin-rust-alpha3-source.zip -d native-project
+          test -f native-project/settings.gradle.kts
+          test -f native-project/app/build.gradle.kts
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+          components: rustfmt
+
+      - name: Test Rust core
+        working-directory: native-project/rust-core
+        run: |
+          cargo fmt -- --check
+          cargo test --locked
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Build Rust core for Android
+        working-directory: native-project/rust-core
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+          cargo ndk --platform 23 -t arm64-v8a -t armeabi-v7a -t x86_64 \
+            -o ../app/src/main/jniLibs build --release
+          test -s ../app/src/main/jniLibs/arm64-v8a/libsomewhere_core.so
+          test -s ../app/src/main/jniLibs/armeabi-v7a/libsomewhere_core.so
+          test -s ../app/src/main/jniLibs/x86_64/libsomewhere_core.so
+
+      - name: Prepare existing release signing key
+        if: inputs.build_type == 'release'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo 'Add the ANDROID_KEYSTORE_BASE64 repository secret before choosing release.'; exit 1; }
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > native-project/app/somewhere-release.p12
+          test -s native-project/app/somewhere-release.p12
+
+      - name: Build APK
+        working-directory: native-project
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PATH: somewhere-release.p12
+        run: |
+          if [[ "${{ inputs.build_type }}" == "release" ]]; then
+            gradle --no-daemon assembleRelease
+          else
+            gradle --no-daemon assembleDebug
+          fi
+
+      - name: Collect APK
+        run: |
+          mkdir -p release-output
+          if [[ "${{ inputs.build_type }}" == "release" ]]; then
+            cp native-project/app/build/outputs/apk/release/app-release.apk release-output/somewhere-native-release.apk
+          else
+            cp native-project/app/build/outputs/apk/debug/app-debug.apk release-output/somewhere-native-debug.apk
+          fi
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: somewhere-native-${{ inputs.build_type }}
+          path: release-output/*.apk
+          if-no-files-found: error
+          retention-days: 14
