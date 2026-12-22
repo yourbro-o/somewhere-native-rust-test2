@@ -130,8 +130,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -561,8 +559,7 @@ private fun EndOfDayCard(completed: Int, onArchive: () -> Unit) {
 
 @Composable
 private fun TaskCard(task: JSONObject, haptics: Boolean, onToggle: () -> Unit, onDelete: () -> Unit, onSwipe: (Int) -> Unit) {
-    val haptic = LocalHapticFeedback.current
-    fun toggleWithHaptic() { if (haptics) haptic.performHapticFeedback(HapticFeedbackType.LongPress); onToggle() }
+    fun toggleWithHaptic() { onToggle() }
     var dx by remember(task.optString("id")) { mutableFloatStateOf(0f) }
     val animatedDx by animateFloatAsState(dx, label = "task-swipe")
     val done = task.optBoolean("done")
