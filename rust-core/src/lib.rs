@@ -53,7 +53,10 @@ mod tests {
     #[test]
     fn left_swipes_mark_then_request_delete() {
         assert_eq!(task_transition(OPEN, SWIPE_LEFT), DELETE_PENDING);
-        assert_eq!(task_transition(DELETE_PENDING, SWIPE_LEFT), DELETE_REQUESTED);
+        assert_eq!(
+            task_transition(DELETE_PENDING, SWIPE_LEFT),
+            DELETE_REQUESTED
+        );
     }
 
     #[test]
