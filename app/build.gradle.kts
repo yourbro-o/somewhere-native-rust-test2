@@ -9,7 +9,7 @@ plugins {
 
 android {
     namespace = "app.somewhere.personal"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "app.somewhere.personal"
