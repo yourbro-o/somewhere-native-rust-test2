@@ -1191,7 +1191,7 @@ private fun SettingCard(title: String, description: String, content: @Composable
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, fontWeight = FontWeight.Bold)
             Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            content(this)
+            content()
         }
     }
 }
