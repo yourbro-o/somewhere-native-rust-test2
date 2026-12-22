@@ -1057,7 +1057,7 @@ private fun ArchiveScreen(vm: SomewhereViewModel, records: List<StoredEntry>) {
 
 @Composable
 private fun SettingsScreen(vm: SomewhereViewModel, settings: app.somewhere.personal.data.NativeSettings, export: () -> Unit, import: () -> Unit, legacyTransfer: () -> Unit, onReminderToggle: (Boolean) -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         PageTitle("Settings", "MAKE THIS SPACE YOURS", "spaces")
         SettingCard("Appearance", "Choose a theme for your space.") {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1186,7 +1186,7 @@ private fun FolderRow(name: String, id: String, section: String, onClick: () -> 
 }
 
 @Composable
-private fun SettingCard(title: String, description: String, content: @Composable Column.() -> Unit) {
+private fun SettingCard(title: String, description: String, content: @Composable () -> Unit) {
     Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .25f))) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, fontWeight = FontWeight.Bold)
